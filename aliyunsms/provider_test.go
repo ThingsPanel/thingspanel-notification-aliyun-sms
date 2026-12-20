@@ -69,12 +69,12 @@ func TestSendSingleTemplateTargetAndMapsAccepted(t *testing.T) {
 	}))
 	defer server.Close()
 	provider := providerForTest(server, nil)
-	if provider.Manifest().Capabilities.DeliveryReceipts {
-		t.Fatal("manifest advertises receipts without a trusted queue/core sink")
+	if !provider.Manifest().Capabilities.DeliveryReceipts {
+		t.Fatal("receipt queries must be advertised")
 	}
 	request := smsRequest()
 	result, err := provider.Send(context.Background(), request)
-	if err != nil || calls.Load() != 1 || result.Outcome != "accepted" || result.ProviderMessageID != "biz-123" || result.ReceiptExpected || result.Error != nil {
+	if err != nil || calls.Load() != 1 || result.Outcome != "accepted" || result.ProviderMessageID != "biz-123" || !result.ReceiptExpected || result.Error != nil {
 		t.Fatalf("result=%+v err=%v calls=%d", result, err, calls.Load())
 	}
 }

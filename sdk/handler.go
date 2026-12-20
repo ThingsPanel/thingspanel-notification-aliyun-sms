@@ -52,6 +52,9 @@ func NewHandler(token string, plugin Plugin, options HandlerOptions) (http.Handl
 	mux.HandleFunc("/healthz", h.health)
 	mux.HandleFunc("/v1/validate", h.validate)
 	mux.HandleFunc("/v1/send", h.send)
+	if q, ok := plugin.(ReceiptQuerier); ok {
+		mux.HandleFunc("/v1/query-receipt", h.receiptQuery(q))
+	}
 	h.allowedOrigins = origins
 	return h.cors(mux), nil
 }
@@ -162,6 +165,9 @@ func (h *handler) health(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.plugin.Health(r.Context()); err != nil {
+		if errors.Is(err, errProviderNotConfigured) {
+			w.Header().Set("X-Notification-Health", "unconfigured")
+		}
 		h.write(w, http.StatusServiceUnavailable, ProtocolError{Code: "unavailable", Message: "Plugin unavailable."})
 		return
 	}
